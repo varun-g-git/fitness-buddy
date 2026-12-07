@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fitness Buddy – AI Nutrition Planner</title>
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --green:   #22c55e;
+      --green-d: #16a34a;
+      --blue:    #3b82f6;
+      --bg:      #0f172a;
+      --card:    #1e293b;
+      --card2:   #0f1f33;
+      --border:  #334155;
+      --text:    #f1f5f9;
+      --muted:   #94a3b8;
+      --accent:  #38bdf8;
+      --warn:    #fb923c;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ────────────────────────────────────────────────── */
+    header {
+      background: linear-gradient(135deg, #064e3b 0%, #0f172a 60%);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .logo-icon {
+      width: 44px; height: 44px;
+      background: var(--green);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+    }
+    header h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.5px; }
+    header p  { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .ibm-badge {
+      margin-left: auto;
+      background: #0f62fe;
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 4px;
+      letter-spacing: 0.4px;
+    }
+
+    /* ── Layout ─────────────────────────────────────────────────── */
+    main {
+      max-width: 1100px;
+      margin: 36px auto;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 820px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    /* ── Card ───────────────────────────────────────────────────── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+    }
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--green);
+    }
+
+    /* ── Form ───────────────────────────────────────────────────── */
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: 0.78rem; font-weight: 600; color: var(--muted); letter-spacing: 0.4px; text-transform: uppercase; }
+    input, select {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.9rem;
+      padding: 10px 13px;
+      transition: border-color 0.2s;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--green); }
+    select option { background: #1e293b; }
+
+    .btn-primary {
+      margin-top: 20px;
+      width: 100%;
+      padding: 13px;
+      background: var(--green);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.3px;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .btn-primary:hover { background: var(--green-d); }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary:disabled { background: #334155; cursor: not-allowed; }
+
+    .error-msg {
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #450a0a;
+      border: 1px solid #7f1d1d;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      color: #fca5a5;
+      display: none;
+    }
+
+    /* ── Results panel ──────────────────────────────────────────── */
+    #results { display: none; }
+
+    .bmi-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+      padding: 16px 20px;
+      background: #0f1f33;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .bmi-circle {
+      width: 72px; height: 72px;
+      border-radius: 50%;
+      border: 4px solid var(--green);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .bmi-number { font-size: 1.3rem; font-weight: 800; color: var(--green); line-height: 1; }
+    .bmi-label  { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; }
+    .bmi-info h3 { font-size: 1rem; font-weight: 700; }
+    .bmi-info p  { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+
+    /* ── Macro grid ─────────────────────────────────────────────── */
+    .macro-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .macro-card {
+      background: #0f1f33;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 10px;
+      text-align: center;
+    }
+    .macro-value { font-size: 1.5rem; font-weight: 800; }
+    .macro-unit  { font-size: 0.72rem; color: var(--muted); }
+    .macro-name  { font-size: 0.75rem; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .c-cal   { color: #f97316; }
+    .c-pro   { color: #3b82f6; }
+    .c-carb  { color: #a855f7; }
+    .c-fat   { color: #f59e0b; }
+    .c-fiber { color: #22c55e; }
+    .c-water { color: #38bdf8; }
+
+    /* ── Macro bar chart ─────────────────────────────────────────── */
+    .macro-bars { margin-bottom: 20px; }
+    .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .bar-row-label { width: 60px; font-size: 0.75rem; color: var(--muted); text-align: right; }
+    .bar-track { flex: 1; height: 10px; background: #1e293b; border-radius: 99px; overflow: hidden; }
+    .bar-fill  { height: 100%; border-radius: 99px; transition: width 0.6s ease; }
+    .bar-row-val { width: 44px; font-size: 0.75rem; color: var(--text); text-align: right; }
+
+    /* ── Meal cards ──────────────────────────────────────────────── */
+    .meal-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .meal-card {
+      background: #0f1f33;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .meal-time {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .meal-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .meal-text { font-size: 0.88rem; line-height: 1.45; }
+
+    /* ── Extra stats row ─────────────────────────────────────────── */
+    .stat-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .stat-box {
+      background: #0f1f33;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .stat-box h4 { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); margin-bottom: 4px; }
+    .stat-box p  { font-size: 1.1rem; font-weight: 700; }
+
+    /* ── Loading spinner ─────────────────────────────────────────── */
+    .spinner {
+      width: 22px; height: 22px;
+      border: 3px solid rgba(34,197,94,0.25);
+      border-top-color: var(--green);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Empty state ─────────────────────────────────────────────── */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 60px 20px;
+      text-align: center;
+      border: 2px dashed var(--border);
+      border-radius: 14px;
+      color: var(--muted);
+    }
+    .empty-state .big-icon { font-size: 3.5rem; }
+    .empty-state p { font-size: 0.9rem; max-width: 260px; }
+
+    /* ── Footer ──────────────────────────────────────────────────── */
+    footer {
+      text-align: center;
+      padding: 24px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      margin-top: 40px;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ─────────────────────────────────────────────────────────────── -->
+<header>
+  <div class="logo-icon">💪</div>
+  <div>
+    <h1>Fitness Buddy</h1>
+    <p>AI-powered personalised nutrition planner</p>
+  </div>
+  <span class="ibm-badge">Powered by IBM Cloud</span>
+</header>
+
+<!-- ── Main ───────────────────────────────────────────────────────────────── -->
+<main>
+
+  <!-- Form column -->
+  <section class="card">
+    <div class="card-title">🧑 Your Profile</div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Gender</label>
+        <select id="gender">
+          <option value="">Select…</option>
+          <option>Male</option>
+          <option>Female</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Age (years)</label>
+        <input type="number" id="age" placeholder="e.g. 28" min="10" max="90" />
+      </div>
+
+      <div class="form-group">
+        <label>Height (cm)</label>
+        <input type="number" id="height_cm" placeholder="e.g. 170" min="100" max="250" step="0.1" />
+      </div>
+      <div class="form-group">
+        <label>Weight (kg)</label>
+        <input type="number" id="weight_kg" placeholder="e.g. 70" min="20" max="300" step="0.1" />
+      </div>
+
+      <div class="form-group full">
+        <label>Activity Level</label>
+        <select id="activity_level">
+          <option value="">Select…</option>
+          <option>Sedentary</option>
+          <option>Lightly Active</option>
+          <option>Moderately Active</option>
+          <option>Very Active</option>
+          <option>Extremely Active</option>
+        </select>
+      </div>
+
+      <div class="form-group full">
+        <label>Fitness Goal</label>
+        <select id="fitness_goal">
+          <option value="">Select…</option>
+          <option>Weight Loss</option>
+          <option>Weight Gain</option>
+          <option>Muscle Gain</option>
+          <option>Maintenance</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Diet Preference</label>
+        <select id="diet_preference">
+          <option value="">Select…</option>
+          <option>Vegetarian</option>
+          <option>Non-Vegetarian</option>
+          <option>Vegan</option>
+          <option>Eggetarian</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Budget Tier</label>
+        <select id="budget_tier">
+          <option value="">Select…</option>
+          <option>Low</option>
+          <option>Medium</option>
+          <option>High</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="btn-primary" id="submitBtn" onclick="submitForm()">
+      Get My Nutrition Plan
+    </button>
+
+    <div class="error-msg" id="errorMsg"></div>
+  </section>
+
+  <!-- Results column -->
+  <div>
+    <!-- Empty state shown before first query -->
+    <div class="empty-state" id="emptyState">
+      <div class="big-icon">🥗</div>
+      <h3 style="color:var(--text)">Fill in your profile</h3>
+      <p>Enter your details on the left and hit <strong>Get My Nutrition Plan</strong> to receive a personalised meal &amp; macro recommendation.</p>
+    </div>
+
+    <!-- Results (hidden until data arrives) -->
+    <div id="results">
+
+      <!-- BMI summary -->
+      <div class="bmi-row">
+        <div class="bmi-circle">
+          <span class="bmi-number" id="bmiVal">–</span>
+          <span class="bmi-label">BMI</span>
+        </div>
+        <div class="bmi-info">
+          <h3 id="bmiCat">–</h3>
+          <p id="bmiHint">–</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title">🔥 Daily Nutrition Targets</div>
+
+        <!-- Calorie highlight -->
+        <div style="text-align:center; margin-bottom:18px">
+          <div style="font-size:2.6rem; font-weight:800; color:#f97316" id="calVal">–</div>
+          <div style="font-size:0.8rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px">Target Calories / day</div>
+        </div>
+
+        <!-- Macro grid -->
+        <div class="macro-grid">
+          <div class="macro-card">
+            <div class="macro-value c-pro" id="proVal">–</div>
+            <div class="macro-unit">g</div>
+            <div class="macro-name">Protein</div>
+          </div>
+          <div class="macro-card">
+            <div class="macro-value c-carb" id="carbVal">–</div>
+            <div class="macro-unit">g</div>
+            <div class="macro-name">Carbs</div>
+          </div>
+          <div class="macro-card">
+            <div class="macro-value c-fat" id="fatVal">–</div>
+            <div class="macro-unit">g</div>
+            <div class="macro-name">Fats</div>
+          </div>
+          <div class="macro-card">
+            <div class="macro-value c-fiber" id="fiberVal">–</div>
+            <div class="macro-unit">g</div>
+            <div class="macro-name">Fiber</div>
+          </div>
+          <div class="macro-card">
+            <div class="macro-value c-water" id="waterVal">–</div>
+            <div class="macro-unit">L</div>
+            <div class="macro-name">Water</div>
+          </div>
+          <div class="macro-card">
+            <div class="macro-value" style="color:#a3e635" id="budgetVal">–</div>
+            <div class="macro-unit">₹</div>
+            <div class="macro-name">Daily Budget</div>
+          </div>
+        </div>
+
+        <!-- Macro bar chart -->
+        <div class="macro-bars">
+          <div class="bar-row">
+            <span class="bar-row-label">Protein</span>
+            <div class="bar-track"><div class="bar-fill" id="barPro" style="background:#3b82f6; width:0%"></div></div>
+            <span class="bar-row-val" id="barProLbl">–</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-row-label">Carbs</span>
+            <div class="bar-track"><div class="bar-fill" id="barCarb" style="background:#a855f7; width:0%"></div></div>
+            <span class="bar-row-val" id="barCarbLbl">–</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-row-label">Fats</span>
+            <div class="bar-track"><div class="bar-fill" id="barFat" style="background:#f59e0b; width:0%"></div></div>
+            <span class="bar-row-val" id="barFatLbl">–</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-row-label">Fiber</span>
+            <div class="bar-track"><div class="bar-fill" id="barFiber" style="background:#22c55e; width:0%"></div></div>
+            <span class="bar-row-val" id="barFiberLbl">–</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Meal Plan -->
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title">🍽️ Your Daily Meal Plan</div>
+        <div class="meal-grid">
+          <div class="meal-card">
+            <div class="meal-time"><div class="meal-dot" style="background:#f97316"></div>Breakfast</div>
+            <div class="meal-text" id="mBreakfast">–</div>
+          </div>
+          <div class="meal-card">
+            <div class="meal-time"><div class="meal-dot" style="background:#3b82f6"></div>Lunch</div>
+            <div class="meal-text" id="mLunch">–</div>
+          </div>
+          <div class="meal-card">
+            <div class="meal-time"><div class="meal-dot" style="background:#a855f7"></div>Dinner</div>
+            <div class="meal-text" id="mDinner">–</div>
+          </div>
+          <div class="meal-card">
+            <div class="meal-time"><div class="meal-dot" style="background:#22c55e"></div>Snack</div>
+            <div class="meal-text" id="mSnack">–</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Extra stats -->
+      <div class="stat-row">
+        <div class="stat-box">
+          <h4>🎯 Fitness Goal</h4>
+          <p id="statGoal">–</p>
+        </div>
+        <div class="stat-box">
+          <h4>🏃 Activity Level</h4>
+          <p id="statActivity">–</p>
+        </div>
+        <div class="stat-box">
+          <h4>🥦 Diet</h4>
+          <p id="statDiet">–</p>
+        </div>
+        <div class="stat-box">
+          <h4>💰 Budget Tier</h4>
+          <p id="statBudget">–</p>
+        </div>
+      </div>
+
+    </div><!-- /#results -->
+  </div>
+</main>
+
+<footer>
+  Fitness Buddy &mdash; Problem Statement #13 &middot;
+  Built with <a href="https://www.ibm.com/cloud" target="_blank">IBM Cloud</a> &middot;
+  Dataset: 500+ personalised nutrition profiles
+</footer>
+
+<script>
+  const API_BASE = "http://localhost:5000";
+
+  async function submitForm() {
+    const btn = document.getElementById("submitBtn");
+    const errEl = document.getElementById("errorMsg");
+    errEl.style.display = "none";
+
+    const payload = {
+      gender:           document.getElementById("gender").value,
+      age:              document.getElementById("age").value,
+      height_cm:        document.getElementById("height_cm").value,
+      weight_kg:        document.getElementById("weight_kg").value,
+      activity_level:   document.getElementById("activity_level").value,
+      fitness_goal:     document.getElementById("fitness_goal").value,
+      diet_preference:  document.getElementById("diet_preference").value,
+      budget_tier:      document.getElementById("budget_tier").value,
+    };
+
+    // Client-side validation
+    for (const [k, v] of Object.entries(payload)) {
+      if (!v) {
+        showError("Please fill in all fields.");
+        return;
+      }
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Analysing…';
+
+    try {
+      const res = await fetch(`${API_BASE}/api/recommend`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        showError(data.error || "Server error. Please try again.");
+        return;
+      }
+
+      renderResults(data);
+    } catch (err) {
+      showError("Cannot connect to backend. Make sure app.py is running on port 5000.");
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = "Get My Nutrition Plan";
+    }
+  }
+
+  function showError(msg) {
+    const el = document.getElementById("errorMsg");
+    el.textContent = msg;
+    el.style.display = "block";
+  }
+
+  function renderResults(d) {
+    document.getElementById("emptyState").style.display = "none";
+    document.getElementById("results").style.display = "block";
+
+    // BMI
+    document.getElementById("bmiVal").textContent = d.bmi;
+    document.getElementById("bmiCat").textContent = d.bmi_category;
+    const hints = {
+      "Underweight": "Consider increasing calorie-dense, nutrient-rich foods.",
+      "Normal weight": "Great! Maintain your healthy balance.",
+      "Overweight": "Focus on a moderate caloric deficit with high protein.",
+      "Obese": "Consult a physician; prioritise gradual, sustainable changes."
+    };
+    document.getElementById("bmiHint").textContent = hints[d.bmi_category] || "";
+
+    // BMI circle colour
+    const colors = { "Underweight": "#38bdf8", "Normal weight": "#22c55e", "Overweight": "#f97316", "Obese": "#ef4444" };
+    document.querySelector(".bmi-circle").style.borderColor = colors[d.bmi_category] || "#22c55e";
+    document.getElementById("bmiVal").style.color = colors[d.bmi_category] || "#22c55e";
+
+    // Nutrition
+    const n = d.nutrition;
+    document.getElementById("calVal").textContent   = n.target_calories_kcal.toLocaleString();
+    document.getElementById("proVal").textContent   = n.protein_g;
+    document.getElementById("carbVal").textContent  = n.carbs_g;
+    document.getElementById("fatVal").textContent   = n.fats_g;
+    document.getElementById("fiberVal").textContent = n.fiber_g;
+    document.getElementById("waterVal").textContent = n.water_intake_l;
+    document.getElementById("budgetVal").textContent = n.daily_food_budget_inr;
+
+    // Macro bars (% of total macros by weight)
+    const total = n.protein_g + n.carbs_g + n.fats_g + n.fiber_g;
+    const pct = v => ((v / total) * 100).toFixed(1);
+    document.getElementById("barPro").style.width  = pct(n.protein_g) + "%";
+    document.getElementById("barCarb").style.width = pct(n.carbs_g) + "%";
+    document.getElementById("barFat").style.width  = pct(n.fats_g) + "%";
+    document.getElementById("barFiber").style.width= pct(n.fiber_g) + "%";
+    document.getElementById("barProLbl").textContent   = n.protein_g + "g";
+    document.getElementById("barCarbLbl").textContent  = n.carbs_g + "g";
+    document.getElementById("barFatLbl").textContent   = n.fats_g + "g";
+    document.getElementById("barFiberLbl").textContent = n.fiber_g + "g";
+
+    // Meals
+    document.getElementById("mBreakfast").textContent = d.meal_plan.breakfast;
+    document.getElementById("mLunch").textContent     = d.meal_plan.lunch;
+    document.getElementById("mDinner").textContent    = d.meal_plan.dinner;
+    document.getElementById("mSnack").textContent     = d.meal_plan.snack;
+
+    // Stats
+    document.getElementById("statGoal").textContent     = d.matched_profile.fitness_goal;
+    document.getElementById("statActivity").textContent = d.matched_profile.activity_level;
+    document.getElementById("statDiet").textContent     = d.matched_profile.diet_preference;
+    document.getElementById("statBudget").textContent   = d.matched_profile.budget_tier + " (₹" + n.daily_food_budget_inr + "/day)";
+
+    // Scroll to results on mobile
+    if (window.innerWidth < 820) {
+      document.getElementById("results").scrollIntoView({ behavior: "smooth" });
+    }
+  }
+
+  // Allow Enter key to submit
+  document.addEventListener("keydown", e => {
+    if (e.key === "Enter") submitForm();
+  });
+</script>
+</body>
+</html>
